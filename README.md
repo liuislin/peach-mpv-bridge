@@ -4,6 +4,8 @@
 
 > **免责声明**：本仓库为独立的社区增强桥接工具，不修改 Peach 服务端源码，所有配置与鉴权令牌均保存在本机。
 
+![Peach MPV Bridge 迷你浮窗预览](docs/overlay-preview.png)
+
 ---
 
 ## 核心功能
