@@ -1,0 +1,13 @@
+# Local secrets, runtime state, and logs (never commit)
+config.json
+token.dpapi
+last-group-part.json
+session-*.json
+session-*.tmp
+backup.json
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+DISCUSSION_POST.md

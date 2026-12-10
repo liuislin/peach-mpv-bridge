@@ -1,0 +1,22 @@
+# Recommended mpv.conf for Peach LAN / NAS streaming
+# Copy to %APPDATA%\mpv.net\mpv.conf (or %APPDATA%\mpv\mpv.conf)
+
+hwdec=auto-safe
+vo=gpu-next
+gpu-api=d3d11
+
+# Generous network cache for smooth 4K/high-bitrate LAN streaming & seeking
+cache=yes
+demuxer-max-bytes=512MiB
+demuxer-max-back-bytes=128MiB
+demuxer-readahead-secs=120
+cache-pause=yes
+cache-pause-initial=yes
+cache-pause-wait=1
+
+# Faster seeking & reconnect resilience on LAN HTTP streams
+hr-seek=yes
+stream-lavf-o=reconnect=1,reconnect_streamed=1,reconnect_delay_max=3
+
+# Stay paused on the final frame instead of closing mpv at EOF
+keep-open=yes
