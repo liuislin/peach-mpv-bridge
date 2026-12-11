@@ -333,9 +333,18 @@ class PeachOverlay:
             return
 
         def reader():
-            try:
-                for raw in sys.stdin:
-                    line = raw.strip()
+            stream = getattr(sys.stdin, "buffer", None)
+            if stream is None:
+                return
+            while True:
+                try:
+                    raw = stream.readline()
+                except Exception:
+                    break
+                if not raw:
+                    break
+                try:
+                    line = raw.decode("utf-8", errors="replace").strip()
                     if line.startswith("rate "):
                         val = line[5:].strip()
                         if val.isdigit():
@@ -354,8 +363,8 @@ class PeachOverlay:
                         msg = line[7:].strip()
                         if msg:
                             self._enqueue_ui(lambda m=msg: self._flash_status(m, self.MUTED, 1600))
-            except Exception:
-                pass
+                except Exception:
+                    continue
 
         threading.Thread(target=reader, daemon=True).start()
 
@@ -1122,20 +1131,24 @@ class PeachOverlay:
         self._refresh_visuals()
         self._flash_status("保存中…", self.MUTED, 0)
 
+        target_id = self.asset_id
+
         def worker():
             try:
                 res = self.client.request(
                     "/api/feedback",
-                    {"id": self.asset_id, "kind": "o-undo" if undo else "o"},
+                    {"id": target_id, "kind": "o-undo" if undo else "o"},
                 )
                 actual = max(0, int(res.get("o_count") or 0))
-                self._enqueue_ui(lambda: self._on_o_done(actual, undo, None))
+                self._enqueue_ui(lambda: self._on_o_done(actual, undo, None, target_id=target_id))
             except Exception as exc:
-                self._enqueue_ui(lambda err=exc: self._on_o_done(old_count, undo, err))
+                self._enqueue_ui(lambda err=exc: self._on_o_done(old_count, undo, err, target_id=target_id))
 
         threading.Thread(target=worker, daemon=True).start()
 
-    def _on_o_done(self, count, undo, error):
+    def _on_o_done(self, count, undo, error, target_id=None):
+        if target_id is not None and target_id != self.asset_id:
+            return
         self.busy = False
         self.o_count = count
         self._refresh_visuals()
@@ -1158,20 +1171,24 @@ class PeachOverlay:
         self._refresh_visuals()
         self._flash_status("处理中…", self.MUTED, 0)
 
+        target_id = self.asset_id
+
         def worker():
             try:
                 res = self.client.request(
                     "/api/feedback",
-                    {"id": self.asset_id, "kind": "dispose"},
+                    {"id": target_id, "kind": "dispose"},
                 )
                 actual = (res.get("disposal") == "trash")
-                self._enqueue_ui(lambda: self._on_trash_done(actual, None))
+                self._enqueue_ui(lambda: self._on_trash_done(actual, None, target_id=target_id))
             except Exception as exc:
-                self._enqueue_ui(lambda err=exc: self._on_trash_done(old_trashed, err))
+                self._enqueue_ui(lambda err=exc: self._on_trash_done(old_trashed, err, target_id=target_id))
 
         threading.Thread(target=worker, daemon=True).start()
 
-    def _on_trash_done(self, trashed, error):
+    def _on_trash_done(self, trashed, error, target_id=None):
+        if target_id is not None and target_id != self.asset_id:
+            return
         self.busy = False
         self.trashed = trashed
         self._refresh_visuals()
@@ -1344,13 +1361,9 @@ class PeachOverlay:
     def _switch_part(self, delta):
         if self.part_count <= 1 or not self.ipc_pipe:
             return
-        if delta > 0 and self.part_index >= self.part_count:
-            self._flash_status(f"已是最后一{self.part_label}", self.MUTED, 1400)
-            return
-        if delta < 0 and self.part_index <= 1:
-            self._flash_status(f"已是第 1 {self.part_label}", self.MUTED, 1400)
-            return
-        cmd = ["playlist-next", "weak"] if delta > 0 else ["playlist-prev", "weak"]
+        cur_zero = max(0, min(self.part_count - 1, self.part_index - 1))
+        target_zero = (cur_zero + (1 if delta > 0 else -1)) % self.part_count
+        cmd = ["set_property", "playlist-pos", target_zero]
         pipe = self.ipc_pipe
 
         def worker():

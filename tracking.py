@@ -736,7 +736,7 @@ def track_playlist(player, entries, start_idx, client, session, part_label="卷"
                 "nav_count": nav_count,
                 "item": _slim_item(new_e.get("item")),
             }
-            _send_overlay_cmd(overlay_proc, "switch " + json.dumps(payload, ensure_ascii=False))
+            _send_overlay_cmd(overlay_proc, "switch " + json.dumps(payload, ensure_ascii=True))
 
         nav_switching_until = 0.0
 
@@ -820,7 +820,7 @@ def track_playlist(player, entries, start_idx, client, session, part_label="卷"
                 "nav_switched": True,
                 "item": _slim_item(init_e.get("item")),
             }
-            _send_overlay_cmd(overlay_proc, "switch " + json.dumps(payload, ensure_ascii=False))
+            _send_overlay_cmd(overlay_proc, "switch " + json.dumps(payload, ensure_ascii=True))
 
         idle_since = None
         while not finished and time.monotonic() < deadline + 12 * 3600:
